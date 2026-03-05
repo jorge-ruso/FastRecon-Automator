@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recon Automator — Demo Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg:      #080b10;
+  --bg2:     #0e1219;
+  --bg3:     #151b24;
+  --border:  #1c2535;
+  --accent:  #00e5b3;
+  --a2:      #ff6b35;
+  --a3:      #7c6ff7;
+  --a4:      #ffd32a;
+  --text:    #b8c4d0;
+  --muted:   #4a5568;
+  --red:     #ff4757;
+  --green:   #00e5b3;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,229,179,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,229,179,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Header ── */
+.header {
+  position: relative;
+  z-index: 10;
+  padding: 32px 48px 28px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(0,229,179,0.04) 0%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.header-left {}
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  opacity: 0.8;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.5px;
+}
+.header h1 .dom { color: var(--accent); }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.meta-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 14px;
+  color: var(--text);
+}
+.meta-pill.warn {
+  border-color: rgba(255,107,53,0.4);
+  color: var(--a2);
+  background: rgba(255,107,53,0.07);
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+  margin-right: 6px;
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+/* ── Layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: calc(100vh - 80px);
+  position: relative;
+  z-index: 5;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  background: rgba(14,18,25,0.8);
+}
+.nav-section {
+  padding: 0 16px;
+  margin-bottom: 24px;
+}
+.nav-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid transparent;
+}
+.nav-item:hover {
+  background: var(--bg3);
+  color: var(--text);
+  border-color: var(--border);
+}
+.nav-item.active {
+  background: rgba(0,229,179,0.08);
+  color: var(--accent);
+  border-color: rgba(0,229,179,0.2);
+}
+.nav-icon { font-size: 14px; width: 18px; text-align: center; }
+.nav-count {
+  margin-left: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  background: rgba(0,229,179,0.15);
+  color: var(--accent);
+  border-radius: 12px;
+  padding: 1px 7px;
+}
+.nav-count.red {
+  background: rgba(255,71,87,0.15);
+  color: var(--red);
+}
+.sidebar-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 16px;
+}
+.tool-status {
+  padding: 0 16px;
+}
+.tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.tool-row .tool-name { color: var(--text); }
+.dot-ok  { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dot-no  { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+
+/* ── Main content ── */
+.main {
+  padding: 32px 40px;
+  overflow: auto;
+}
+
+/* ── Panels ── */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── Stats row ── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.stat {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.stat:hover {
+  border-color: var(--c, var(--accent));
+  transform: translateY(-1px);
+}
+.stat::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--c, var(--accent));
+}
+.stat-n {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+}
+.stat-l {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+
+/* ── Panel header ── */
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+.badge-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: rgba(0,229,179,0.1);
+  color: var(--accent);
+  border-radius: 20px;
+  padding: 2px 9px;
+  border: 1px solid rgba(0,229,179,0.2);
+}
+.panel-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+  background: rgba(0,229,179,0.12);
+  border-color: rgba(0,229,179,0.3);
+  color: var(--accent);
+}
+
+/* ── Table ── */
+.search-input {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 14px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  margin-bottom: 12px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--muted); }
+
+.table-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--bg3);
+  padding: 10px 18px;
+  text-align: left;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+tbody tr {
+  border-bottom: 1px solid rgba(28,37,53,0.8);
+  transition: background 0.1s;
+}
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(255,255,255,0.015); }
+tbody td {
+  padding: 10px 18px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text);
+  vertical-align: middle;
+}
+
+/* ── Badges ── */
+.b {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.b-green { background: rgba(0,229,179,0.12); color: var(--green); border: 1px solid rgba(0,229,179,0.25); }
+.b-purple { background: rgba(124,111,247,0.12); color: var(--a3); border: 1px solid rgba(124,111,247,0.25); }
+.b-red { background: rgba(255,71,87,0.12); color: var(--red); border: 1px solid rgba(255,71,87,0.25); }
+.b-yellow { background: rgba(255,211,42,0.1); color: var(--a4); border: 1px solid rgba(255,211,42,0.25); }
+.b-gray { background: rgba(74,85,104,0.2); color: var(--muted); }
+.b-orange { background: rgba(255,107,53,0.1); color: var(--a2); border: 1px solid rgba(255,107,53,0.25); }
+
+/* ── Ports grid ── */
+.port-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.port-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  transition: border-color 0.2s;
+}
+.port-card:hover { border-color: rgba(124,111,247,0.4); }
+.pc-host {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pc-ports { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: default;
+  transition: transform 0.1s;
+}
+.pb:hover { transform: scale(1.05); }
+.pb-critical { background: rgba(255,71,87,0.12); color: var(--red); border: 1px solid rgba(255,71,87,0.3); }
+.pb-high     { background: rgba(255,211,42,0.1); color: var(--a4); border: 1px solid rgba(255,211,42,0.25); }
+.pb-med      { background: rgba(255,107,53,0.1); color: var(--a2); border: 1px solid rgba(255,107,53,0.25); }
+.pb-low      { background: rgba(0,229,179,0.1); color: var(--green); border: 1px solid rgba(0,229,179,0.25); }
+
+/* ── Timeline (fase view) ── */
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px; top: 0; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--accent), var(--a3), var(--border));
+}
+.tl-item {
+  position: relative;
+  margin-bottom: 20px;
+}
+.tl-dot {
+  position: absolute;
+  left: -24px;
+  top: 14px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 10px rgba(0,229,179,0.5);
+}
+.tl-dot.done { background: var(--accent); }
+.tl-dot.skip { background: var(--muted); box-shadow: none; }
+.tl-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  transition: border-color 0.2s;
+}
+.tl-card:hover { border-color: var(--border); }
+.tl-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.tl-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+.tl-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: auto;
+}
+.tl-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.tl-cmd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--accent);
+  margin-top: 10px;
+  word-break: break-all;
+}
+
+/* ── IP chips ── */
+.ip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.ip-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 12px;
+  color: var(--a3);
+  cursor: default;
+  transition: border-color 0.15s;
+}
+.ip-chip:hover { border-color: var(--a3); }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Animations ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.panel.active { animation: fadeIn 0.25s ease forwards; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="eyebrow">// osint recon automator v2.0</div>
+    <h1>Report: <span class="dom">targetdemo.com</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="meta-pill"><span class="status-dot"></span>Completado</div>
+    <div class="meta-pill">⏱ 47.3s</div>
+    <div class="meta-pill">📅 2025-01-15 03:42:17</div>
+    <div class="meta-pill warn">⚠ Solo uso autorizado</div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Navegación</div>
+      <div class="nav-item active" onclick="show('overview')">
+        <span class="nav-icon">📊</span> Overview
+      </div>
+      <div class="nav-item" onclick="show('subdomains')">
+        <span class="nav-icon">🔎</span> Subdominios
+        <span class="nav-count">23</span>
+      </div>
+      <div class="nav-item" onclick="show('ports')">
+        <span class="nav-icon">📡</span> Puertos
+        <span class="nav-count red">31</span>
+      </div>
+      <div class="nav-item" onclick="show('web')">
+        <span class="nav-icon">🌐</span> Web
+        <span class="nav-count">14</span>
+      </div>
+      <div class="nav-item" onclick="show('phases')">
+        <span class="nav-icon">⚙️</span> Fases
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="nav-section">
+      <div class="nav-label">Herramientas</div>
+      <div class="tool-status">
+        <div class="tool-row"><span class="tool-name">subfinder</span><span class="dot-ok"></span></div>
+        <div class="tool-row"><span class="tool-name">assetfinder</span><span class="dot-ok"></span></div>
+        <div class="tool-row"><span class="tool-name">nmap</span><span class="dot-ok"></span></div>
+        <div class="tool-row"><span class="tool-name">httpx</span><span class="dot-ok"></span></div>
+        <div class="tool-row"><span class="tool-name">amass</span><span class="dot-no"></span></div>
+        <div class="tool-row"><span class="tool-name">whatweb</span><span class="dot-ok"></span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="nav-section">
+      <div class="nav-label">Exportar</div>
+      <div class="nav-item" onclick="alert('En la herramienta real, aquí descargarías los archivos de reporte.')">
+        <span class="nav-icon">📄</span> Reporte HTML
+      </div>
+      <div class="nav-item" onclick="alert('En la herramienta real, aquí descargarías el .txt')">
+        <span class="nav-icon">📝</span> Texto plano
+      </div>
+      <div class="nav-item" onclick="alert('En la herramienta real, aquí descargarías el JSON')">
+        <span class="nav-icon">💾</span> JSON
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <!-- OVERVIEW PANEL -->
+    <div class="panel active" id="panel-overview">
+      <div class="stats-row">
+        <div class="stat" style="--c:var(--accent)">
+          <div class="stat-n">23</div>
+          <div class="stat-l">Subdominios</div>
+        </div>
+        <div class="stat" style="--c:var(--a3)">
+          <div class="stat-n">19</div>
+          <div class="stat-l">DNS Resueltos</div>
+        </div>
+        <div class="stat" style="--c:var(--a4)">
+          <div class="stat-n">12</div>
+          <div class="stat-l">IPs Únicas</div>
+        </div>
+        <div class="stat" style="--c:var(--red)">
+          <div class="stat-n">31</div>
+          <div class="stat-l">Puertos Abiertos</div>
+        </div>
+        <div class="stat" style="--c:var(--a2)">
+          <div class="stat-n">14</div>
+          <div class="stat-l">Hosts Web</div>
+        </div>
+        <div class="stat" style="--c:var(--muted)">
+          <div class="stat-n">5</div>
+          <div class="stat-l">Targets Nmap</div>
+        </div>
+      </div>
+
+      <!-- IPs -->
+      <div class="panel-header" style="margin-top:8px">
+        <div class="panel-title">IPs Únicas descubiertas</div>
+        <span class="badge-count">12</span>
+      </div>
+      <div class="ip-grid" style="margin-bottom:28px">
+        <div class="ip-chip">104.21.45.12</div>
+        <div class="ip-chip">172.67.184.90</div>
+        <div class="ip-chip">34.120.88.201</div>
+        <div class="ip-chip">54.230.12.87</div>
+        <div class="ip-chip">52.84.231.5</div>
+        <div class="ip-chip">185.199.108.153</div>
+        <div class="ip-chip">13.225.48.22</div>
+        <div class="ip-chip">54.185.4.201</div>
+        <div class="ip-chip">216.58.215.46</div>
+        <div class="ip-chip">151.101.64.81</div>
+        <div class="ip-chip">104.26.12.45</div>
+        <div class="ip-chip">172.64.91.18</div>
+      </div>
+
+      <!-- Top findings -->
+      <div class="panel-header">
+        <div class="panel-title">Hallazgos destacados</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Host</th><th>Tipo</th><th>Detalle</th><th>Severidad</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>admin.targetdemo.com</td>
+              <td><span class="b b-yellow">Panel admin</span></td>
+              <td>Puerto 8080 expuesto públicamente</td>
+              <td><span class="b b-red">Alta</span></td>
+            </tr>
+            <tr>
+              <td>dev.targetdemo.com</td>
+              <td><span class="b b-orange">Dev env</span></td>
+              <td>Entorno de desarrollo accesible</td>
+              <td><span class="b b-red">Alta</span></td>
+            </tr>
+            <tr>
+              <td>vpn.targetdemo.com</td>
+              <td><span class="b b-purple">VPN</span></td>
+              <td>OpenVPN en puerto 1194/UDP</td>
+              <td><span class="b b-yellow">Media</span></td>
+            </tr>
+            <tr>
+              <td>mail.targetdemo.com</td>
+              <td><span class="b b-green">Mail</span></td>
+              <td>SMTP, IMAP, POP3 activos</td>
+              <td><span class="b b-yellow">Media</span></td>
+            </tr>
+            <tr>
+              <td>ftp.targetdemo.com</td>
+              <td><span class="b b-red">FTP</span></td>
+              <td>FTP anónimo habilitado (puerto 21)</td>
+              <td><span class="b b-red">Crítica</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUBDOMAINS PANEL -->
+    <div class="panel" id="panel-subdomains">
+      <div class="panel-header">
+        <div class="panel-title">Subdominios descubiertos</div>
+        <span class="badge-count">23</span>
+        <div class="panel-actions">
+          <button class="btn">Exportar lista</button>
+        </div>
+      </div>
+      <input type="text" class="search-input" placeholder="🔍  Filtrar subdominios, IPs, tecnologías..." oninput="filterTable(this,'sub-table')">
+      <div class="table-wrap">
+        <table id="sub-table">
+          <thead>
+            <tr><th>Subdominio</th><th>IP</th><th>HTTP</th><th>Tecnología</th><th>Fuente</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>www.targetdemo.com</td><td><span class="b b-purple">104.21.45.12</span></td><td><span class="b b-green">200</span></td><td>Nginx, WordPress 6.4</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>mail.targetdemo.com</td><td><span class="b b-purple">172.67.184.90</span></td><td><span class="b b-green">200</span></td><td>Postfix, Roundcube</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>admin.targetdemo.com</td><td><span class="b b-purple">34.120.88.201</span></td><td><span class="b b-yellow">302</span></td><td>Apache, PHP 8.1</td><td><span class="b b-gray">assetfinder</span></td></tr>
+            <tr><td>dev.targetdemo.com</td><td><span class="b b-purple">54.230.12.87</span></td><td><span class="b b-green">200</span></td><td>Node.js, Express</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>api.targetdemo.com</td><td><span class="b b-purple">52.84.231.5</span></td><td><span class="b b-green">200</span></td><td>nginx, JSON API</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>staging.targetdemo.com</td><td><span class="b b-purple">185.199.108.153</span></td><td><span class="b b-green">200</span></td><td>Nginx, React</td><td><span class="b b-gray">assetfinder</span></td></tr>
+            <tr><td>ftp.targetdemo.com</td><td><span class="b b-purple">13.225.48.22</span></td><td><span class="b b-red">—</span></td><td>vsftpd 3.0.5</td><td><span class="b b-gray">dns_brute</span></td></tr>
+            <tr><td>vpn.targetdemo.com</td><td><span class="b b-purple">54.185.4.201</span></td><td><span class="b b-red">—</span></td><td>OpenVPN</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>cdn.targetdemo.com</td><td><span class="b b-purple">216.58.215.46</span></td><td><span class="b b-green">200</span></td><td>Cloudflare, CDN</td><td><span class="b b-gray">assetfinder</span></td></tr>
+            <tr><td>shop.targetdemo.com</td><td><span class="b b-purple">151.101.64.81</span></td><td><span class="b b-green">200</span></td><td>WooCommerce, PHP</td><td><span class="b b-gray">subfinder</span></td></tr>
+            <tr><td>blog.targetdemo.com</td><td><span class="b b-purple">104.26.12.45</span></td><td><span class="b b-green">200</span></td><td>WordPress 6.3</td><td><span class="b b-gray">assetfinder</span></td></tr>
+            <tr><td>test.targetdemo.com</td><td><span class="b b-purple">172.64.91.18</span></td><td><span class="b b-yellow">401</span></td><td>Apache</td><td><span class="b b-gray">dns_brute</span></td></tr>
+            <tr><td>remote.targetdemo.com</td><td><span class="b b-purple">104.21.45.12</span></td><td><span class="b b-red">—</span></td><td>RDP expuesto</td><td><span class="b b-gray">dns_brute</span></td></tr>
+            <tr><td>portal.targetdemo.com</td><td><span class="b b-purple">172.67.184.90</span></td><td><span class="b b-yellow">302</span></td><td>IIS, ASP.NET</td><td><span class="b b-gray">subfinder</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PORTS PANEL -->
+    <div class="panel" id="panel-ports">
+      <div class="panel-header">
+        <div class="panel-title">Escaneo de puertos — Nmap</div>
+        <span class="badge-count">31 puertos</span>
+      </div>
+      <div class="port-grid">
+        <div class="port-card">
+          <div class="pc-host">🎯 targetdemo.com <span class="b b-purple" style="margin-left:auto;font-size:10px">104.21.45.12</span></div>
+          <div class="pc-ports">
+            <span class="pb pb-low">80/http</span>
+            <span class="pb pb-low">443/https</span>
+            <span class="pb pb-high">8080/http-alt</span>
+            <span class="pb pb-critical">22/ssh</span>
+          </div>
+        </div>
+        <div class="port-card">
+          <div class="pc-host">🎯 mail.targetdemo.com <span class="b b-purple" style="margin-left:auto;font-size:10px">172.67.184.90</span></div>
+          <div class="pc-ports">
+            <span class="pb pb-med">25/smtp</span>
+            <span class="pb pb-low">143/imap</span>
+            <span class="pb pb-low">993/imaps</span>
+            <span class="pb pb-low">110/pop3</span>
+            <span class="pb pb-low">465/smtps</span>
+          </div>
+        </div>
+        <div class="port-card">
+          <div class="pc-host">🎯 ftp.targetdemo.com <span class="b b-purple" style="margin-left:auto;font-size:10px">13.225.48.22</span></div>
+          <div class="pc-ports">
+            <span class="pb pb-critical">21/ftp</span>
+            <span class="pb pb-low">22/ssh</span>
+            <span class="pb pb-low">80/http</span>
+          </div>
+        </div>
+        <div class="port-card">
+          <div class="pc-host">🎯 dev.targetdemo.com <span class="b b-purple" style="margin-left:auto;font-size:10px">54.230.12.87</span></div>
+          <div class="pc-ports">
+            <span class="pb pb-low">80/http</span>
+            <span class="pb pb-high">3000/node</span>
+            <span class="pb pb-high">5432/postgres</span>
+            <span class="pb pb-critical">22/ssh</span>
+            <span class="pb pb-med">6379/redis</span>
+          </div>
+        </div>
+        <div class="port-card">
+          <div class="pc-host">🎯 remote.targetdemo.com <span class="b b-purple" style="margin-left:auto;font-size:10px">104.21.45.12</span></div>
+          <div class="pc-ports">
+            <span class="pb pb-critical">3389/rdp</span>
+            <span class="pb pb-critical">22/ssh</span>
+            <span class="pb pb-high">5900/vnc</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-header" style="margin-top:28px">
+        <div class="panel-title">Leyenda de severidad</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <span class="pb pb-critical">🔴 Crítico — SSH, RDP, FTP anónimo</span>
+        <span class="pb pb-high">🟡 Alto — DBs expuestas, dev ports</span>
+        <span class="pb pb-med">🟠 Medio — SMTP, servicios legacy</span>
+        <span class="pb pb-low">🟢 Normal — HTTP/HTTPS estándar</span>
+      </div>
+    </div>
+
+    <!-- WEB PANEL -->
+    <div class="panel" id="panel-web">
+      <div class="panel-header">
+        <div class="panel-title">Hosts Web activos</div>
+        <span class="badge-count">14</span>
+      </div>
+      <input type="text" class="search-input" placeholder="🔍  Filtrar por host, tecnología, status..." oninput="filterTable(this,'web-table')">
+      <div class="table-wrap">
+        <table id="web-table">
+          <thead>
+            <tr><th>URL</th><th>Status</th><th>Título</th><th>Tecnología</th><th>Server</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>https://www.targetdemo.com</td><td><span class="b b-green">200</span></td><td>TargetDemo — Home</td><td>WordPress 6.4</td><td>nginx/1.24</td></tr>
+            <tr><td>https://admin.targetdemo.com</td><td><span class="b b-yellow">302 →</span></td><td>Admin Panel</td><td>PHP 8.1, Laravel</td><td>Apache/2.4</td></tr>
+            <tr><td>https://api.targetdemo.com</td><td><span class="b b-green">200</span></td><td>API v2.1</td><td>Node.js, Express</td><td>nginx</td></tr>
+            <tr><td>https://dev.targetdemo.com</td><td><span class="b b-green">200</span></td><td>Dev Environment</td><td>React, Vite</td><td>node/20.x</td></tr>
+            <tr><td>https://staging.targetdemo.com</td><td><span class="b b-green">200</span></td><td>Staging — v3.2.1</td><td>Next.js</td><td>nginx</td></tr>
+            <tr><td>https://shop.targetdemo.com</td><td><span class="b b-green">200</span></td><td>Tienda Online</td><td>WooCommerce, PHP</td><td>Apache/2.4</td></tr>
+            <tr><td>https://blog.targetdemo.com</td><td><span class="b b-green">200</span></td><td>Blog — TargetDemo</td><td>WordPress 6.3</td><td>nginx</td></tr>
+            <tr><td>https://portal.targetdemo.com</td><td><span class="b b-yellow">302 →</span></td><td>Portal Clientes</td><td>ASP.NET, IIS</td><td>IIS/10.0</td></tr>
+            <tr><td>http://test.targetdemo.com</td><td><span class="b b-yellow">401</span></td><td>Unauthorized</td><td>Apache</td><td>Apache/2.4</td></tr>
+            <tr><td>https://cdn.targetdemo.com</td><td><span class="b b-green">200</span></td><td>CDN Assets</td><td>Cloudflare</td><td>cloudflare</td></tr>
+            <tr><td>http://admin.targetdemo.com:8080</td><td><span class="b b-green">200</span></td><td>Admin Dashboard</td><td>PHP, Bootstrap</td><td>Apache</td></tr>
+            <tr><td>https://mail.targetdemo.com</td><td><span class="b b-green">200</span></td><td>Roundcube Webmail</td><td>Roundcube 1.6</td><td>nginx</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PHASES PANEL -->
+    <div class="panel" id="panel-phases">
+      <div class="panel-header">
+        <div class="panel-title">Flujo de ejecución — Fases del reconocimiento</div>
+      </div>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-card">
+            <div class="tl-top">
+              <span class="b b-green">✓</span>
+              <div class="tl-title">Fase 1 — Enumeración de subdominios</div>
+              <div class="tl-time">+0s → +12.4s</div>
+            </div>
+            <div class="tl-desc">Lanza subfinder, assetfinder y (en modo --full) amass en paralelo. Deduplica los resultados y genera all_subdomains.txt.</div>
+            <div class="tl-cmd">subfinder -d targetdemo.com -silent &amp;&amp; assetfinder --subs-only targetdemo.com</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-card">
+            <div class="tl-top">
+              <span class="b b-green">✓</span>
+              <div class="tl-title">Fase 2 — Resolución DNS masiva</div>
+              <div class="tl-time">+12.4s → +18.1s</div>
+            </div>
+            <div class="tl-desc">Resuelve cada subdominio con hasta 50 threads concurrentes. Genera resolved.txt y unique_ips.txt.</div>
+            <div class="tl-cmd">python3: socket.gethostbyname(sub) × 50 threads</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-card">
+            <div class="tl-top">
+              <span class="b b-green">✓</span>
+              <div class="tl-title">Fase 3 — Escaneo de puertos (nmap)</div>
+              <div class="tl-time">+18.1s → +38.7s</div>
+            </div>
+            <div class="tl-desc">Escanea el dominio principal y hasta 10 IPs únicas. Guarda resultados en XML y texto plano. Parsea puertos abiertos.</div>
+            <div class="tl-cmd">nmap -sV --top-ports 1000 -T4 --open -oX out.xml -oN out.txt targetdemo.com</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-card">
+            <div class="tl-top">
+              <span class="b b-green">✓</span>
+              <div class="tl-title">Fase 4 — Fingerprinting web</div>
+              <div class="tl-time">+38.7s → +44.2s</div>
+            </div>
+            <div class="tl-desc">httpx verifica hosts HTTP/HTTPS activos, detecta códigos de respuesta y tecnologías. whatweb profundiza en los primeros 20 hosts.</div>
+            <div class="tl-cmd">httpx -l all_subdomains.txt -status-code -title -tech-detect -silent</div>
+          </div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot done"></div>
+          <div class="tl-card">
+            <div class="tl-top">
+              <span class="b b-green">✓</span>
+              <div class="tl-title">Fase 5 — Generación de reportes</div>
+              <div class="tl-time">+44.2s → +47.3s</div>
+            </div>
+            <div class="tl-desc">Consolida todos los resultados en un reporte HTML interactivo + reporte en texto plano + metadata JSON.</div>
+            <div class="tl-cmd">→ 06_reports/recon_report.html &amp; recon_report.txt &amp; metadata.json</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-header" style="margin-top:28px">
+        <div class="panel-title">Estructura de directorios generada</div>
+      </div>
+      <div class="table-wrap">
+        <div style="padding:16px 20px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);line-height:1.8">
+          <span style="color:var(--accent)">targetdemo.com_20250115_034217/</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">01_subdomains/</span> &nbsp;<span style="color:var(--muted)">← subfinder.txt, assetfinder.txt, all_subdomains.txt</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">02_dns/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted)">← resolved.txt, unique_ips.txt</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">03_ports/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted)">← *.xml, *.txt (nmap por target)</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">04_web/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted)">← httpx_results.txt, whatweb_*.txt</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">05_screenshots/</span> &nbsp;<span style="color:var(--muted)">← (con gowitness, si instalado)</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">06_reports/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted)">← recon_report.html, recon_report.txt, metadata.json</span><br>
+          &nbsp;&nbsp;<span style="color:var(--a3)">raw_output/</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted)">← salida cruda de cada herramienta</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function show(panel) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function filterTable(input, tableId) {
+  const filter = input.value.toLowerCase();
+  document.querySelectorAll(`#${tableId} tbody tr`).forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>
