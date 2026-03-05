@@ -1,5 +1,219 @@
 🔍
 FastRecon Automator
+OSINT Reconnaissance Automation Tool
+Project Description & User Manual
+github.com/jorge-ruso/FastRecon-Automator
+v2.0  ·  2025
+
+
+1. What is FastRecon Automator?
+FastRecon Automator is a command-line tool written in Python that automates the initial reconnaissance phase of a penetration test or security audit. Instead of manually running five or six different tools, copying outputs and organizing them into folders by hand, this script does all of that automatically — and generates a polished final report ready for review.
+
+The reconnaissance phase is typically the longest and most repetitive part of a pentest. With FastRecon, that process is reduced from hours to just a few minutes.
+
+🎯  Core objective
+Given a target domain (e.g. company.com), FastRecon discovers all its subdomains, resolves them to IPs, scans open ports, detects web technologies, and consolidates everything into an interactive HTML report plus plain text and JSON outputs.
+
+Who is it for?
+    • Pentesters and security auditors during the initial reconnaissance phase
+    • Cybersecurity students learning the real-world pentest workflow
+    • Bug hunters participating in bug bounty programs
+    • System administrators who want to assess their own domain's exposure
+
+⚠  This tool is intended exclusively for use on systems you have explicit written authorization to test. Unauthorized use is illegal.
+
+2. How does it work? — The 5 phases
+The script runs 5 phases in sequence. Each phase feeds its results into the next one:
+
+Phase	Tool	Output	Time
+1 — Subdomains	subfinder + assetfinder	all_subdomains.txt	~12s
+2 — DNS	socket (50 threads)	resolved.txt + unique_ips.txt	~6s
+3 — Ports	nmap -sV --top-ports 1000	*.xml + *.txt per target	~20s
+4 — Web	httpx + whatweb	httpx_results.txt	~6s
+5 — Report	Python (generator)	report.html + .txt + .json	~3s
+
+Phase 1 — Subdomain enumeration
+subfinder and assetfinder are launched in parallel to find all subdomains of the target domain from public sources: passive DNS records, SSL certificate transparency logs, and public APIs. Results from both tools are merged and deduplicated, then saved to all_subdomains.txt. When running in --full mode, amass is also included for a deeper search.
+Phase 2 — Bulk DNS resolution
+Every discovered subdomain is resolved to an IP address using 50 concurrent threads. This produces two output files: resolved.txt (subdomain → IP mapping) and unique_ips.txt (deduplicated IP list). Any subdomain that does not resolve to a live IP is discarded at this stage.
+Phase 3 — Port scanning (nmap)
+nmap scans the main domain and up to 10 of the discovered IPs. By default it runs version detection (-sV) against the 1000 most common ports. Results are saved in both XML format (for machine parsing) and plain text (for human reading). Open ports are automatically extracted and included in the final report.
+Phase 4 — Web fingerprinting
+httpx checks which subdomains have active HTTP or HTTPS services, captures response status codes and page titles, and detects technologies such as nginx, WordPress, PHP and others. If whatweb is installed, it performs a deeper technology fingerprint on the first 20 live hosts.
+Phase 5 — Report generation
+All collected data is consolidated into three output formats: an interactive HTML dashboard with filterable tables, a plain text report for scripting and grep workflows, and a JSON metadata file containing execution statistics and a summary of findings.
+
+3. Tools used
+Tool	Function	Install	Status
+subfinder	Subdomain enumeration	go install	Required
+assetfinder	Alternative subdomain finder	go install	Required
+nmap	Port & service scanning	apt/brew install	Required
+httpx	Web check + tech detection	go install	Required
+amass	Advanced passive OSINT	apt/brew install	Optional
+whatweb	Detailed web fingerprinting	apt/brew install	Optional
+
+Tools listed as Required are needed for core functionality. Optional tools add more depth to the results — the script will still run without them, falling back to simpler alternatives where possible.
+
+4. Installation
+Option A — Automatic setup (recommended)
+The included recon_setup.sh script detects your operating system and installs all dependencies automatically:
+
+# Clone the repository
+git clone https://github.com/jorge-ruso/FastRecon-Automator
+cd FastRecon-Automator
+
+# Give permissions and run the installer
+chmod +x recon_setup.sh
+./recon_setup.sh --install
+
+The installer handles Go, subfinder, assetfinder, httpx, nmap and whatweb. It is compatible with Debian/Ubuntu, macOS via Homebrew, and RHEL/CentOS.
+Option B — Manual installation
+If you prefer to install each tool yourself:
+
+# Prerequisites: Python 3.8+ and Go 1.19+
+
+# Go-based tools
+go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
+go install github.com/tomnomnom/assetfinder@latest
+go install github.com/projectdiscovery/httpx/cmd/httpx@latest
+
+# nmap on Debian / Ubuntu
+sudo apt install nmap whatweb
+
+# nmap on macOS
+brew install nmap
+
+💡  Go PATH tip
+After installing Go tools, make sure $GOPATH/bin is in your PATH. Add this line to ~/.bashrc or ~/.zshrc and reload your shell:  export PATH="$PATH:$HOME/go/bin"
+
+5. User Manual
+Basic syntax
+python3 recon_automator.py -d DOMAIN [options]
+
+Usage examples
+Basic reconnaissance
+The simplest possible usage. Runs all five phases with default settings:
+python3 recon_automator.py -d example.com
+
+Full mode (more results, slower)
+Adds amass to the enumeration phase. Expect 3 to 5 extra minutes, but significantly more subdomain coverage:
+python3 recon_automator.py -d example.com --full
+
+Custom output directory
+By default results are saved under ./recon_results. Override this with --output:
+python3 recon_automator.py -d example.com --output /tmp/audits
+
+Custom nmap arguments
+Pass any nmap flags directly via --nmap-args. The default is -sV --top-ports 1000 -T4 --open:
+# Web ports only
+python3 recon_automator.py -d example.com --nmap-args "-sV -p 80,443,8080,8443"
+
+# Full port scan with NSE scripts
+python3 recon_automator.py -d example.com --nmap-args "-sV -sC -p-"
+
+# UDP scan
+python3 recon_automator.py -d example.com --nmap-args "-sU --top-ports 100"
+
+Skip specific phases
+# Skip port scanning (much faster overall)
+python3 recon_automator.py -d example.com --skip-nmap
+
+# Subdomains and DNS resolution only
+python3 recon_automator.py -d example.com --skip-nmap --skip-web
+
+Using the Bash wrapper
+recon_setup.sh can also launch the Python script directly:
+./recon_setup.sh --run -d example.com
+./recon_setup.sh --run -d example.com --full --output /tmp/recon
+
+All available options
+Option	Value	Description
+-d / --domain	DOMAIN	Target domain (required)
+-o / --output	DIRECTORY	Output folder (default: ./recon_results)
+--full	—	Enables amass for a more thorough search
+--nmap-args	"ARGS"	Custom arguments passed directly to nmap
+--skip-nmap	—	Skip the port scanning phase entirely
+--skip-web	—	Skip the web fingerprinting phase
+--threads	N	Threads for DNS resolution (default: 50)
+
+6. Generated output structure
+Each run creates a new timestamped folder inside the output directory, so previous results are never overwritten:
+
+recon_results/
+└── example.com_20250115_034217/
+    ├── 01_subdomains/
+    │   ├── subfinder.txt        ← raw subfinder output
+    │   ├── assetfinder.txt      ← raw assetfinder output
+    │   └── all_subdomains.txt   ← merged, deduplicated list
+    ├── 02_dns/
+    │   ├── resolved.txt         ← subdomain → IP mapping
+    │   └── unique_ips.txt       ← unique IPs only
+    ├── 03_ports/
+    │   ├── example_com.xml      ← nmap XML (machine-parseable)
+    │   └── example_com.txt      ← nmap plain text
+    ├── 04_web/
+    │   ├── httpx_results.txt    ← live web hosts + technologies
+    │   └── whatweb_*.txt        ← detailed fingerprints
+    ├── 05_screenshots/          ← (future: gowitness integration)
+    ├── 06_reports/
+    │   ├── recon_report.html    ← interactive HTML dashboard
+    │   ├── recon_report.txt     ← plain text report
+    │   └── metadata.json        ← execution stats and summary
+    └── raw_output/              ← unprocessed tool outputs
+
+7. The HTML Report
+The generated recon_report.html is a self-contained interactive dashboard. It requires no web server and opens directly in any browser. It includes:
+
+    • Stats panel — summary counts of subdomains, IPs, open ports and web hosts
+    • Filterable subdomain table — real-time search by hostname, IP or technology
+    • Port severity view — color-coded: critical (SSH/RDP/FTP), high, medium, normal
+    • Web hosts table — HTTP status, page title, detected stack and server header
+    • Phase timeline — every executed step with the exact command and duration
+    • Directory map — full tree of all generated output files
+
+📄  Plain text report
+recon_report.txt contains the same data in plain format, making it easy to process with grep, awk, cut or to import into other reporting tools and ticket systems.
+
+8. Typical pentest workflow
+Here is how FastRecon fits into a real engagement:
+
+    1. Obtain written authorization from the client covering the target domain
+    2. Run FastRecon: python3 recon_automator.py -d client.com --full
+    3. Open the HTML report in a browser and review the findings
+    4. Prioritize targets: exposed dev environments, admin panels, anonymous FTP, public RDP
+    5. Investigate high-priority findings manually using Burp Suite, Metasploit, or similar tools
+    6. Reference the recon results throughout the final audit report
+
+⚠  Always verify the engagement scope before scanning. Only test domains and subdomains explicitly listed in your authorization agreement.
+
+9. Troubleshooting
+"command not found: subfinder"
+Go binaries are not in your PATH. Add the following to ~/.bashrc or ~/.zshrc and reload:
+export PATH="$PATH:$HOME/go/bin"
+"nmap: Operation not permitted"
+Certain nmap scan types require root privileges. Either run the script with sudo, or switch to a TCP connect scan using -sT:
+sudo python3 recon_automator.py -d example.com
+The scan is too slow
+Skip port scanning to speed things up significantly, or narrow the port range and increase the timing template:
+python3 recon_automator.py -d example.com --skip-nmap
+python3 recon_automator.py -d example.com --nmap-args "-p 80,443,8080 -T5"
+Too few subdomains found
+Enable full mode to include amass, or update subfinder's data sources:
+python3 recon_automator.py -d example.com --full
+subfinder -update
+Authentication error on push to GitHub
+GitHub no longer accepts password authentication over HTTPS. Generate a Personal Access Token at Settings → Developer Settings → Personal access tokens, then use it as the password when prompted.
+
+10. Project information
+Repository	github.com/jorge-ruso/FastRecon-Automator
+Version	2.0
+Language	Python 3.8+ / Bash
+License	MIT — Authorized use only
+Author	jorge-ruso
+Platforms	Linux (Debian/Ubuntu/RHEL), macOS
+
+🔍
+FastRecon Automator
 Automatizador de Reconocimiento OSINT
 Descripción del Proyecto + Manual de Uso
 github.com/jorge-ruso/FastRecon-Automator
@@ -202,3 +416,9 @@ python3 recon_automator.py -d ejemplo.com --full
 subfinder -update
 
 10. Información del proyecto
+Repositorio	github.com/jorge-ruso/FastRecon-Automator
+Versión	2.0
+Lenguaje	Python 3.8+ / Bash
+Licencia	MIT — Solo para uso autorizado
+Autor	jorge-ruso
+Plataformas	Linux (Debian/Ubuntu/RHEL), macOS
